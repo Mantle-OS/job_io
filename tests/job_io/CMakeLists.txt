@@ -1,10 +1,8 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.25)
 
-
-option(JOB_TEST_IO_PTY_DEBUG_SER OFF)
-if(JOB_TEST_IO_PTY_DEBUG_SER)
-    add_compile_definitions(JOB_TEST_IO_PTY_DEBUG_SER)
-endif()
+option(JOB_TEST_BENCHMARKS "Build and run benchmarks (Release only)" ON)
+option(JOB_CI_BUILD "Build for continuous integration" OFF)
+option(JOB_TEST_IO_PTY_DEBUG_SER "Enable PTY serial debugging in Job IO tests" OFF)
 
 add_executable(test_job_io
     ../transient_test_file.h
@@ -39,7 +37,6 @@ add_executable(test_job_io
     test_mockio.cpp
     test_job_shared_memory.cpp
 
-
     ## START MEMORY
     test_job_mem_lock.cpp
     test_job_mem_descriptors.cpp
@@ -52,10 +49,28 @@ add_executable(test_job_io
     test_io_factory.cpp
 )
 
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND JOB_TEST_BENCHMARKS)
+    message(STATUS "Building benchmarks into tests")
+    target_compile_definitions(test_job_io PRIVATE JOB_TEST_BENCHMARKS)
+elseif(JOB_TEST_BENCHMARKS)
+    message(STATUS "Benchmarks require a Release build")
+else()
+    message(STATUS "Benchmarks disabled")
+endif()
+
+if(JOB_CI_BUILD)
+    target_compile_definitions(test_job_io PRIVATE JOB_CI_BUILD)
+endif()
+
+if(JOB_TEST_IO_PTY_DEBUG_SER)
+    target_compile_definitions(test_job_io PRIVATE JOB_TEST_IO_PTY_DEBUG_SER)
+endif()
+
 # bring in things that need c++23 as a test and also just some randoms
 target_compile_options(test_job_io PRIVATE
     -freflection
-    -fcontracts)
+    -fcontracts
+)
 
 target_link_options(test_job_io PRIVATE
     -fcontracts
@@ -68,16 +83,12 @@ set_target_properties(test_job_io PROPERTIES
 )
 
 target_link_libraries(test_job_io PRIVATE
+    Catch2::Catch2WithMain
     Threads::Threads
-    ${CatchTwo_LIBRARIES}
-    JosephsOddBuilder_Core
-    JosephsOddBuilder_Threads
-    JosephsOddBuilder_Crypto
-    JosephsOddBuilder_IO
-)
-
-target_include_directories(test_job_io PRIVATE
-    ${CatchTwo_INCLUDE_DIRS}
+    Job::Core
+    Job::Threads
+    Job::Crypto
+    Job::IO
 )
 
 add_test(NAME job_io COMMAND test_job_io)

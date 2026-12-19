@@ -1,0 +1,19 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+if(NOT TARGET Job::Core)
+    find_dependency(JobCore CONFIG)
+endif()
+
+if(NOT TARGET Job::Threads)
+    find_dependency(JobThreads CONFIG)
+endif()
+
+if(NOT TARGET Job::Crypto)
+    find_dependency(JobCrypto CONFIG)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/JobIOTargets.cmake")
+
+check_required_components(JobIO)
